@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_UI } from './pro';
 import type DataFormatConverterPlugin from './main';
 import { helloSettingItems } from './hello/settings';
@@ -14,7 +14,7 @@ export class ConverterSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Conversion', desc: 'Select the source and target formats in the preview. Comments and YAML scalar styles will not be retained.' },
-			...(this.converter.pro ? sponsorsSettingItems(this.converter.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.converter.pro || proNoticeKind(this.converter.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'yaml-json-toml-converter', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.converter.pro ? sponsorsSettingItems(this.converter.pro, PRO_UI) : []),
 		];
 	}
 }
