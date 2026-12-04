@@ -14,7 +14,24 @@ export class ConverterSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Conversion', desc: 'Select the source and target formats in the preview. Comments and YAML scalar styles will not be retained.' },
-			{ name: 'Pro catalog value', visible: () => !this.converter.pro || proNoticeKind(this.converter.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'yaml-json-toml-converter', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.converter.pro ? sponsorsSettingItems(this.converter.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.converter.pro || proNoticeKind(this.converter.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'yaml-json-toml-converter',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Validate selected JSON against local Draft-07 JSON Schema files with JSON Pointer error paths',
+							'Batch-convert chosen YAML, JSON, and TOML code blocks from one note into new vault files',
+							'Preview all generated file paths and converted contents before writing any files',
+						],
+					});
+				},
+			},
+			...(this.converter.pro ? sponsorsSettingItems(this.converter.pro, PRO_UI) : []),
 		];
 	}
 }
