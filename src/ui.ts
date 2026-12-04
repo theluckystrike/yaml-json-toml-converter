@@ -78,7 +78,8 @@ export class SchemaModal extends Modal {
 	async validate(): Promise<void> {
 		if (!this.plugin.requirePro()) { this.status.setText('Pro is off.'); return; }
 		try {
-			const file = this.app.vault.getFileByPath(normalizePath(this.path.trim()));
+			const trimmed = this.path.trim().replace(/\\/g, '/');
+			const file = trimmed ? this.app.vault.getFileByPath(normalizePath(trimmed)) : null;
 			if (!file) throw new Error('Schema file not found in this vault.');
 			const text = await this.app.vault.read(file);
 			if (!this.plugin.requirePro()) throw new Error('Pro is off.');

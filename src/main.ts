@@ -10,7 +10,9 @@ import WHATS_NEW from './whats-new.json';
 export default class DataFormatConverterPlugin extends Plugin {
 	pro: SponsorsManager | null = null;
 	readonly modals = new Set<ConversionModal | SchemaModal | BatchModal>();
+	private unloaded = false;
 	async onload(): Promise<void> {
+		this.unloaded = false;
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
 		setupHello(this, WHATS_NEW);
 		const pro = createGitHubSponsors(this.app, this.manifest.id, SPONSORS, this);
@@ -24,8 +26,11 @@ export default class DataFormatConverterPlugin extends Plugin {
 		this.addCommand({ id: 'validate-schema', name: proTitle('Validate selected JSON against a local schema'), editorCallback: (editor: Editor) => { if (this.requirePro()) new SchemaModal(this, editor).open(); } });
 		this.addCommand({ id: 'batch-convert', name: proTitle('Convert chosen code blocks into new files'), editorCallback: (editor: Editor) => { if (this.requirePro()) new BatchModal(this, editor).open(); } });
 		this.app.workspace.onLayoutReady(() => {
+			if (this.unloaded) return;
 			void pro.refresh();
-			this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
+			this.registerInterval(window.setInterval(() => {
+				if (!this.unloaded) void pro.refresh();
+			}, 6 * 60 * 60 * 1000));
 		});
 	}
 	openConversion(editor: Editor): void {
@@ -38,7 +43,10 @@ export default class DataFormatConverterPlugin extends Plugin {
 		return false;
 	}
 	onunload(): void {
-		for (const modal of this.modals) modal.close();
+		this.unloaded = true;
+		for (const modal of [...this.modals]) modal.close();
+		this.modals.clear();
+		this.pro = null;
 		resetPro();
 	}
 }

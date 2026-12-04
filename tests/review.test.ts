@@ -42,4 +42,25 @@ describe('review defects', () => {
 		expect(blocks.map((b) => [b.source, b.text])).toEqual([['yaml', 'a: 1'], ['json', '{"b":2}']]);
 		expect(codeBlocks('```js\nlet a = 1\n```\n```toml\nb = 2\n```').map((b) => b.text)).toEqual(['b = 2']);
 	});
+	it('handles UTF-8 BOM and CRLF in convert, fitLineEnd, and codeBlocks', () => {
+		expect(convert('\uFEFF{"a": 1}', 'json', 'yaml').data).toEqual({ a: 1 });
+		expect(convert('\uFEFFa = 1\r\n', 'toml', 'json').data).toEqual({ a: 1 });
+		expect(fitLineEnd('{\n  "a": 1\n}', 'a: 1\r\n', 'json')).toBe('{\n  "a": 1\n}\r\n');
+		expect(fitLineEnd('a: 1\r\n', '{"a":1}', 'yaml')).toBe('a: 1');
+		const crlfBlocks = codeBlocks('\uFEFF```yaml\r\na: 1\r\n```\r\n```toml\r\nb = 2\r\n```\r\n');
+		expect(crlfBlocks.map((b) => [b.source, b.text])).toEqual([['yaml', 'a: 1'], ['toml', 'b = 2']]);
+	});
+	it('handles non-string inputs and cleans up modals on onunload', () => {
+		expect(codeBlocks(null as unknown as string)).toEqual([]);
+		expect(() => convert(null as unknown as string, 'json', 'yaml')).toThrow('Select data');
+		const app = App.createConfigured__({});
+		const plugin = new DataFormatConverterPlugin(app as never, manifest as never);
+		const editor = { getValue: () => 'name: Ada', getSelection: () => 'name: Ada', getCursor: () => ({ line: 0, ch: 0 }), getRange: () => 'name: Ada', replaceRange: () => undefined } as unknown as Editor;
+		const m = new ConversionModal(plugin, editor);
+		m.onOpen();
+		expect(plugin.modals.size).toBe(1);
+		plugin.onunload();
+		expect(plugin.modals.size).toBe(0);
+		expect(plugin.pro).toBeNull();
+	});
 });

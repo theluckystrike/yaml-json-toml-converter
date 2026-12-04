@@ -118,29 +118,36 @@ function auditYaml(text: string): void {
 }
 
 export function parseData(text: string, format: Format): Data {
-	if (!text.trim()) throw new Error('Select data before conversion.');
-	if (text.length > MAX_INPUT) throw new Error('Input is larger than 1,000,000 characters.');
+	if (typeof text !== 'string') throw new Error('Select data before conversion.');
+	const clean = text.startsWith('\uFEFF') ? text.slice(1) : text;
+	if (!clean.trim()) throw new Error('Select data before conversion.');
+	if (clean.length > MAX_INPUT) throw new Error('Input is larger than 1,000,000 characters.');
 	let value: unknown;
 	if (format === 'yaml') {
-		auditYaml(text);
-		value = parseYaml(text) as unknown;
+		auditYaml(clean);
+		value = parseYaml(clean) as unknown;
 	} else if (format === 'json') {
-		value = JSON.parse(text) as unknown;
+		value = JSON.parse(clean) as unknown;
 		// JSON objects also need duplicate-key checks. The YAML flow parser retains their keys.
-		auditYaml(text);
-		for (const token of text.match(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? []) {
+		auditYaml(clean);
+		for (const token of clean.match(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? []) {
 			if (!token.startsWith('"')) checkNumericToken(token);
 		}
-	} else { value = parseToml(text); auditTomlNumbers(text); }
+	} else { value = parseToml(clean); auditTomlNumbers(clean); }
 	checkData(value, 'json');
 	return value;
 }
 
 /** Keep the line end of the selection. A JSON line must not join a closing fence. */
 export function fitLineEnd(output: string, selection: string, target: Format): string {
+	if (typeof output !== 'string' || typeof selection !== 'string') return '';
+	if (selection.endsWith('\r\n')) {
+		if (output.endsWith('\r\n')) return output;
+		return output.endsWith('\n') ? `${output.slice(0, -1)}\r\n` : `${output}\r\n`;
+	}
 	if (selection.endsWith('\n')) return output.endsWith('\n') ? output : `${output}\n`;
 	if (!output.endsWith('\n')) return output;
-	const trimmed = output.slice(0, -1);
+	const trimmed = output.replace(/\r?\n$/, '');
 	// A YAML keep block scalar at the end can own the last line break.
 	try { return target !== 'yaml' || equalData(parseData(output, 'yaml'), parseData(trimmed, 'yaml')) ? trimmed : output; } catch { return output; }
 }

@@ -3,7 +3,9 @@ export interface CodeBlock { index: number; line: number; source: Format; text: 
 export interface BatchItem { path: string; text: string }
 /** Only labelled, unindented fences. A closing fence must match its opener. Each fence pairs, so an info string after the label does not shift the pairs. */
 export function codeBlocks(document: string): CodeBlock[] {
-	const lines = document.split('\n');
+	if (typeof document !== 'string' || document.length === 0) return [];
+	const clean = document.startsWith('\uFEFF') ? document.slice(1) : document;
+	const lines = clean.split(/\r?\n/);
 	const found: CodeBlock[] = [];
 	for (let i = 0; i < lines.length; i++) {
 		const open = /^(?:(`{3,})(?=[^`]*$)|(~{3,}))(\S*)/.exec(lines[i] ?? '');
